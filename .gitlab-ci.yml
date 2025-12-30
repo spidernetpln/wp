@@ -1,0 +1,42 @@
+stages:
+  - validate
+  - package
+  - deploy
+
+validate:
+  stage: validate
+  image: alpine:latest
+  script:
+    - echo "Repo validation"
+    - test -f wp-config.php
+    - test -d wp-admin
+    - test -d wp-includes
+  artifacts:
+    when: always
+    reports:
+      dotenv: build.env
+
+package_wordpress:
+  stage: package
+  image: alpine:latest
+  script:
+    - apk add --no-cache curl tar
+    - mkdir -p build
+    - curl -L -o build/latest.tar.gz https://wordpress.org/latest.tar.gz
+    - tar -xzf build/latest.tar.gz -C build
+    - mkdir -p build/new_install
+    - cp -r build/wordpress/* build/new_install/
+    - echo "Build output prepared in build/new_install"
+  artifacts:
+    paths:
+      - build/new_install/
+    expire_in: 7 days
+
+# Optional deploy pattern (requires SSH variables and runner with network access)
+deploy_example:
+  stage: deploy
+  image: alpine:latest
+  rules:
+    - when: manual
+  script:
+    - echo "Example deploy job - add SSH keys and rsync/scp here"
